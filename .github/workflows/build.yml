@@ -18,6 +18,11 @@ jobs:
       IMAGE_TAG: ${{ github.sha }}
 
     steps:
+      - name: Add dynamic vars
+        run: |
+          YEAR_DAY=$(date +"%j")
+          echo "YEAR_DAY=$YEAR_DAY" >> $GITHUB_ENV
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -44,4 +49,4 @@ jobs:
           context: . 
           push: true
           platforms: linux/amd64,linux/arm64
-          tags: ghcr.io/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          tags: ghcr.io/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}-${{ env.YEAR_DAY }}

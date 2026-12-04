@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/var/lib/dnf/,sharing=locked microdnf update --ass
 
 WORKDIR /tmp
 
-RUN wget -q -O "awscliv2.zip" "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" && unzip awscliv2.zip && ./aws/install -i /usr/local/aws-cli -b /usr/local/bin && rm -rf awscliv2.zip ./aws
+RUN set -eux; case "${TARGETARCH}" in amd64) AWS_ARCH="x86_64" ;; arm64) AWS_ARCH="aarch64" ;; *) echo "Arch not supported: ${TARGETARCH}" >&2; exit 1 ;; esac; wget -q -O "awscliv2.zip" "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" && unzip -q awscliv2.zip && ./aws/install -i /usr/local/aws-cli -b /usr/local/bin && rm -rf awscliv2.zip ./aws
 
 RUN wget -q -O "terragrunt" "https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}/terragrunt_linux_${TARGETARCH}" \
     && mv "terragrunt" "/usr/local/bin/terragrunt" && chmod +x "/usr/local/bin/terragrunt"
