@@ -13,9 +13,25 @@ ENV SOPS_VERSION="3.13.3"
 ENV AGE_VERSION="1.3.2"
 
 
-RUN --mount=type=cache,target=/var/lib/dnf/,sharing=locked microdnf update --assumeyes && microdnf --assumeyes install git gzip jq nmap-ncat tar unzip wget zip \
+RUN --mount=type=cache,target=/var/lib/dnf/,sharing=locked microdnf update --assumeyes && microdnf --assumeyes install git gzip jq nmap-ncat procps-ng tar unzip wget zip \
     && groupadd --gid "${USER_GID}" "${USER_NAME}" && adduser --uid "${USER_UID}" --gid "${USER_GID}" --home "${USER_HOME}" "${USER_NAME}" && mkdir -p /workspace \
     && chown -R "${USER_UID}:${USER_GID}" "${USER_HOME}" && microdnf clean all
+
+RUN install -d -m 0755 /var/log/toolbox \
+ && install -m 0622 -o ${USER_NAME} /dev/null /var/log/toolbox/commands.log \
+ && cat > /etc/profile.d/zz-cmdlog.sh <<'EOF'
+[ -n "$BASH_VERSION" ] && [[ $- == *i* ]] || return 0
+HISTCONTROL=                       
+HISTTIMEFORMAT='%Y-%m-%dT%H:%M:%S%z '
+__log_cmd() {
+  local n ts c
+  read -r n ts c <<< "$(history 1)"
+  [[ -n "$c" && "$n" != "$__last_n" ]] && \
+    printf '%s [cmd] %s: %s\n' "$ts" "$(id -un)" "$c" >> /var/log/toolbox/commands.log
+  __last_n=$n
+}
+PROMPT_COMMAND="__log_cmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+EOF
 
 WORKDIR /tmp
 
@@ -41,3 +57,5 @@ USER "${USER_NAME}"
 WORKDIR "${USER_HOME}"
 
 RUN mkdir "${USER_HOME}/.aws" && echo -en '[default]\nregion = us-east-1\noutput = json\n' > "${USER_HOME}/.aws/config"
+
+CMD ["tail", "-n", "0", "-F", "/var/log/toolbox/commands.log"]
